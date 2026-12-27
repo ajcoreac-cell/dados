@@ -107,6 +107,7 @@
       gap: 0.75rem;
       min-height: 76px;
       padding: 0.5rem 0;
+      perspective: 600px;
     }
 
     .die {
@@ -119,18 +120,26 @@
       grid-template-columns: repeat(3, 1fr);
       grid-template-rows: repeat(3, 1fr);
       box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.12), 0 6px 12px rgba(0, 0, 0, 0.3);
-      transition: transform 0.25s ease;
+      transform-style: preserve-3d;
     }
 
-    .die.rolling {
-      animation: shake 0.35s ease;
+    .die.spinning {
+      animation: spin3d 0.65s cubic-bezier(0.22, 0.61, 0.36, 1);
     }
 
-    @keyframes shake {
-      0%, 100% { transform: rotate(0deg) scale(1); }
-      25% { transform: rotate(-12deg) scale(1.06); }
-      50% { transform: rotate(12deg) scale(0.95); }
-      75% { transform: rotate(-6deg) scale(1.03); }
+    @keyframes spin3d {
+      0% {
+        transform: rotate(0deg) rotateX(0deg) rotateY(0deg) scale(1);
+      }
+      40% {
+        transform: rotate(180deg) rotateX(180deg) rotateY(90deg) scale(1.12);
+      }
+      75% {
+        transform: rotate(320deg) rotateX(320deg) rotateY(200deg) scale(0.95);
+      }
+      100% {
+        transform: rotate(360deg) rotateX(360deg) rotateY(360deg) scale(1);
+      }
     }
 
     .pip {
@@ -159,6 +168,7 @@
 
     .btn-roll:hover { background: var(--accent-hover); }
     .btn-roll:active { transform: translateY(1px); }
+    .btn-roll:disabled { opacity: 0.65; cursor: not-allowed; }
 
     .btn-install {
       display: none;
@@ -267,9 +277,11 @@
     const totalValue = document.getElementById('totalValue');
     const breakdown = document.getElementById('breakdown');
     const historyList = document.getElementById('historyList');
+    const rollBtn = document.getElementById('rollBtn');
     const installBtn = document.getElementById('installBtn');
 
     let count = 2;
+    let isRolling = false;
     let history = JSON.parse(localStorage.getItem('dice_history') || '[]');
 
     function updateCount(val) {
@@ -278,9 +290,8 @@
       diceCountLabel.textContent = count;
     }
 
-    function createDieElement(value, animate = false) {
-      const die = document.createElement('div');
-      die.className = 'die' + (animate ? ' rolling' : '');
+    function fillDie(die, value) {
+      die.innerHTML = '';
       const active = pipPositions[value];
       for (let i = 0; i < 9; i++) {
         const cell = document.createElement('div');
@@ -289,6 +300,12 @@
         }
         die.appendChild(cell);
       }
+    }
+
+    function createDieElement(value, animate = false) {
+      const die = document.createElement('div');
+      die.className = 'die' + (animate ? ' spinning' : '');
+      fillDie(die, value);
       return die;
     }
 
@@ -307,27 +324,59 @@
     }
 
     function rollDice() {
-      const values = Array.from({ length: count }, () => Math.floor(Math.random() * 6) + 1);
-      const total = values.reduce((a, b) => a + b, 0);
-
-      diceGrid.innerHTML = '';
-      values.forEach(v => diceGrid.appendChild(createDieElement(v, true)));
-
-      totalValue.textContent = total;
-      breakdown.textContent = values.length > 1 ? values.join(' + ') : `1 dado: ${total}`;
-
-      history.unshift({ values, total });
-      history = history.slice(0, 10);
-      localStorage.setItem('dice_history', JSON.stringify(history));
-      renderHistory();
+      if (isRolling) return;
+      isRolling = true;
+      rollBtn.disabled = true;
 
       if (navigator.vibrate) navigator.vibrate(40);
+
+      // Crea los dados con la animación giratoria
+      diceGrid.innerHTML = '';
+      const diceElements = Array.from({ length: count }, () => {
+        const die = createDieElement(Math.floor(Math.random() * 6) + 1, true);
+        diceGrid.appendChild(die);
+        return die;
+      });
+
+      totalValue.textContent = '...';
+      breakdown.textContent = 'Lanzando...';
+
+      // Cambia las caras rápidamente mientras giran
+      const shuffleInterval = setInterval(() => {
+        diceElements.forEach(die => {
+          fillDie(die, Math.floor(Math.random() * 6) + 1);
+        });
+      }, 90);
+
+      // Al terminar el giro, muestra el resultado definitivo
+      setTimeout(() => {
+        clearInterval(shuffleInterval);
+
+        const values = Array.from({ length: count }, () => Math.floor(Math.random() * 6) + 1);
+        const total = values.reduce((a, b) => a + b, 0);
+
+        diceElements.forEach((die, i) => {
+          fillDie(die, values[i]);
+          die.classList.remove('spinning');
+        });
+
+        totalValue.textContent = total;
+        breakdown.textContent = values.length > 1 ? values.join(' + ') : `1 dado: ${total}`;
+
+        history.unshift({ values, total });
+        history = history.slice(0, 10);
+        localStorage.setItem('dice_history', JSON.stringify(history));
+        renderHistory();
+
+        isRolling = false;
+        rollBtn.disabled = false;
+      }, 650);
     }
 
     document.getElementById('decBtn').addEventListener('click', () => updateCount(count - 1));
     document.getElementById('incBtn').addEventListener('click', () => updateCount(count + 1));
     diceSlider.addEventListener('input', e => updateCount(e.target.value));
-    document.getElementById('rollBtn').addEventListener('click', rollDice);
+    rollBtn.addEventListener('click', rollDice);
     document.getElementById('clearHistoryBtn').addEventListener('click', () => {
       history = [];
       localStorage.removeItem('dice_history');
