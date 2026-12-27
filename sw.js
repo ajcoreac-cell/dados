@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dados-pwa-v1';
+const CACHE_NAME = 'dados-v2';
 const ASSETS = [
   './',
   './index.html',
