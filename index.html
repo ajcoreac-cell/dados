@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Lanza de 1 a 10 dados y obtén el total al instante, incluso sin conexión." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Dados PWA</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --die-bg: #ffffff;
+      --pip: #0f172a;
+      --pip-one: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 1rem 2.5rem;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; }
+    header p { color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem; }
+
+    .card {
+      background: var(--card);
+      border-radius: 1rem;
+      padding: 1.25rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    .controls-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .count-control {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .btn-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: #334155;
+      color: var(--text);
+      font-size: 1.25rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .btn-circle:active { transform: scale(0.94); }
+
+    #diceCountLabel { font-size: 1.25rem; font-weight: 700; min-width: 1.8rem; text-align: center; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .total-box {
+      text-align: center;
+      padding: 0.75rem 0;
+    }
+
+    .total-label { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .total-value { font-size: 3.5rem; font-weight: 800; color: var(--accent); line-height: 1.1; }
+    .breakdown { font-size: 0.9rem; color: var(--muted); margin-top: 0.35rem; min-height: 1.2rem; }
+
+    .dice-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+      min-height: 76px;
+      padding: 0.5rem 0;
+    }
+
+    .die {
+      width: 64px;
+      height: 64px;
+      background: var(--die-bg);
+      border-radius: 14px;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.12), 0 6px 12px rgba(0, 0, 0, 0.3);
+      transition: transform 0.25s ease;
+    }
+
+    .die.rolling {
+      animation: shake 0.35s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-12deg) scale(1.06); }
+      50% { transform: rotate(12deg) scale(0.95); }
+      75% { transform: rotate(-6deg) scale(1.03); }
+    }
+
+    .pip {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--pip);
+      align-self: center;
+      justify-self: center;
+    }
+
+    .pip.one { width: 14px; height: 14px; background: var(--pip-one); }
+
+    .btn-roll {
+      width: 100%;
+      padding: 0.95rem;
+      border: none;
+      border-radius: 0.85rem;
+      background: var(--accent);
+      color: #0f172a;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.3);
+    }
+
+    .btn-roll:hover { background: var(--accent-hover); }
+    .btn-roll:active { transform: translateY(1px); }
+
+    .btn-install {
+      display: none;
+      width: 100%;
+      padding: 0.7rem;
+      border: 1px solid var(--accent);
+      border-radius: 0.75rem;
+      background: transparent;
+      color: var(--accent);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.6rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .btn-clear {
+      background: none;
+      border: none;
+      color: #f87171;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      padding: 0.45rem 0.65rem;
+      background: #0f172a;
+      border-radius: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>🎲 Dados PWA</h1>
+      <p>Lanza de 1 a 10 dados al instante</p>
+    </header>
+
+    <button id="installBtn" class="btn-install">📲 Instalar aplicación</button>
+
+    <section class="card">
+      <div class="controls-header">
+        <span>Cantidad de dados</span>
+        <div class="count-control">
+          <button class="btn-circle" id="decBtn" aria-label="Menos dados">−</button>
+          <span id="diceCountLabel">2</span>
+          <button class="btn-circle" id="incBtn" aria-label="Más dados">+</button>
+        </div>
+      </div>
+      <input type="range" id="diceSlider" min="1" max="10" value="2" />
+    </section>
+
+    <section class="card">
+      <div class="total-box">
+        <div class="total-label">Total</div>
+        <div class="total-value" id="totalValue">—</div>
+        <div class="breakdown" id="breakdown">Presiona "Lanzar" o la tecla Espacio</div>
+      </div>
+
+      <div class="dice-grid" id="diceGrid"></div>
+
+      <button class="btn-roll" id="rollBtn" style="margin-top: 1rem;">Lanzar dados</button>
+    </section>
+
+    <section class="card">
+      <div class="history-header">
+        <span>Últimos lanzamientos</span>
+        <button class="btn-clear" id="clearHistoryBtn">Limpiar</button>
+      </div>
+      <ul class="history-list" id="historyList"></ul>
+    </section>
+  </main>
+
+  <script>
+    const pipPositions = {
+      1: [4],
+      2: [0, 8],
+      3: [0, 4, 8],
+      4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8]
+    };
+
+    const diceSlider = document.getElementById('diceSlider');
+    const diceCountLabel = document.getElementById('diceCountLabel');
+    const diceGrid = document.getElementById('diceGrid');
+    const totalValue = document.getElementById('totalValue');
+    const breakdown = document.getElementById('breakdown');
+    const historyList = document.getElementById('historyList');
+    const installBtn = document.getElementById('installBtn');
+
+    let count = 2;
+    let history = JSON.parse(localStorage.getItem('dice_history') || '[]');
+
+    function updateCount(val) {
+      count = Math.min(10, Math.max(1, Number(val)));
+      diceSlider.value = count;
+      diceCountLabel.textContent = count;
+    }
+
+    function createDieElement(value, animate = false) {
+      const die = document.createElement('div');
+      die.className = 'die' + (animate ? ' rolling' : '');
+      const active = pipPositions[value];
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('div');
+        if (active.includes(i)) {
+          cell.className = 'pip' + (value === 1 ? ' one' : '');
+        }
+        die.appendChild(cell);
+      }
+      return die;
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+      if (history.length === 0) {
+        historyList.innerHTML = '<li style="color:#64748b;font-size:0.85rem;text-align:center;">Sin lanzamientos aún</li>';
+        return;
+      }
+      history.forEach(item => {
+        const li = document.createElement('li');
+        li.className = 'history-item';
+        li.innerHTML = `<span>${item.values.join(' + ')}</span><strong>= ${item.total}</strong>`;
+        historyList.appendChild(li);
+      });
+    }
+
+    function rollDice() {
+      const values = Array.from({ length: count }, () => Math.floor(Math.random() * 6) + 1);
+      const total = values.reduce((a, b) => a + b, 0);
+
+      diceGrid.innerHTML = '';
+      values.forEach(v => diceGrid.appendChild(createDieElement(v, true)));
+
+      totalValue.textContent = total;
+      breakdown.textContent = values.length > 1 ? values.join(' + ') : `1 dado: ${total}`;
+
+      history.unshift({ values, total });
+      history = history.slice(0, 10);
+      localStorage.setItem('dice_history', JSON.stringify(history));
+      renderHistory();
+
+      if (navigator.vibrate) navigator.vibrate(40);
+    }
+
+    document.getElementById('decBtn').addEventListener('click', () => updateCount(count - 1));
+    document.getElementById('incBtn').addEventListener('click', () => updateCount(count + 1));
+    diceSlider.addEventListener('input', e => updateCount(e.target.value));
+    document.getElementById('rollBtn').addEventListener('click', rollDice);
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      history = [];
+      localStorage.removeItem('dice_history');
+      renderHistory();
+    });
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space' && e.target.tagName !== 'BUTTON') {
+        e.preventDefault();
+        rollDice();
+      }
+    });
+
+    // Registro del Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+
+    // Botón de instalación PWA
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'block';
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    });
+
+    // Estado inicial
+    renderHistory();
+    diceGrid.appendChild(createDieElement(3));
+    diceGrid.appendChild(createDieElement(5));
+  </script>
+</body>
+</html>
