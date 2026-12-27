@@ -15,7 +15,6 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --accent-hover: #0ea5e9;
       --die-bg: #f8fafc;
       --die-edge: #cbd5e1;
       --pip: #0f172a;
@@ -99,15 +98,39 @@
     .total-value { font-size: 3.5rem; font-weight: 800; color: var(--accent); line-height: 1.1; }
     .breakdown { font-size: 0.9rem; color: var(--muted); margin-top: 0.35rem; min-height: 1.2rem; }
 
-    /* Escenario 3D */
+    /* Escenario 3D clicable */
     .dice-grid {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       align-items: center;
       gap: calc(var(--size) * 0.32);
-      min-height: 148px;
-      padding: 1.25rem 0.5rem;
+      min-height: 168px;
+      padding: 1.5rem 0.5rem;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      border-radius: 0.85rem;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .dice-grid:hover {
+      background-color: rgba(255, 255, 255, 0.03);
+    }
+
+    .dice-grid:active {
+      transform: scale(0.985);
+    }
+
+    .dice-grid.rolling {
+      cursor: default;
+    }
+
+    .tap-hint {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
     }
 
     .scene {
@@ -138,7 +161,6 @@
       backface-visibility: hidden;
     }
 
-    /* Posición de las 6 caras para formar el cubo real */
     .face-1 { transform: rotateY(0deg) translateZ(calc(var(--size) / 2)); }
     .face-6 { transform: rotateY(180deg) translateZ(calc(var(--size) / 2)); }
     .face-2 { transform: rotateY(90deg) translateZ(calc(var(--size) / 2)); }
@@ -161,23 +183,6 @@
       height: calc(var(--size) * 0.23);
       background: radial-gradient(circle at 35% 35%, #f87171, #dc2626);
     }
-
-    .btn-roll {
-      width: 100%;
-      padding: 0.95rem;
-      border: none;
-      border-radius: 0.85rem;
-      background: var(--accent);
-      color: #0f172a;
-      font-size: 1.1rem;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.3);
-    }
-
-    .btn-roll:hover { background: var(--accent-hover); }
-    .btn-roll:active { transform: translateY(1px); }
-    .btn-roll:disabled { opacity: 0.65; cursor: not-allowed; }
 
     .btn-install {
       display: none;
@@ -253,12 +258,11 @@
       <div class="total-box">
         <div class="total-label">Total</div>
         <div class="total-value" id="totalValue">—</div>
-        <div class="breakdown" id="breakdown">Presiona "Lanzar" o la tecla Espacio</div>
+        <div class="breakdown" id="breakdown">Toca los dados para lanzar</div>
       </div>
 
-      <div class="dice-grid" id="diceGrid"></div>
-
-      <button class="btn-roll" id="rollBtn" style="margin-top: 0.75rem;">Lanzar dados</button>
+      <div class="dice-grid" id="diceGrid" role="button" tabindex="0" aria-label="Toca para lanzar los dados"></div>
+      <div class="tap-hint">Toca cualquier dado para volver a lanzar</div>
     </section>
 
     <section class="card">
@@ -280,7 +284,6 @@
       6: [0, 2, 3, 5, 6, 8]
     };
 
-    // Rotación exacta para mostrar cada cara al frente
     const faceRotations = {
       1: { x: 0, y: 0 },
       6: { x: 0, y: 180 },
@@ -296,15 +299,13 @@
     const totalValue = document.getElementById('totalValue');
     const breakdown = document.getElementById('breakdown');
     const historyList = document.getElementById('historyList');
-    const rollBtn = document.getElementById('rollBtn');
     const installBtn = document.getElementById('installBtn');
 
     let count = 2;
     let isRolling = false;
-    let diceStates = []; // Guarda los cubos y sus giros acumulados
+    let diceStates = [];
     let history = JSON.parse(localStorage.getItem('dice_history') || '[]');
 
-    // Escala dinámica según cantidad de dados
     function getDieSize(n) {
       if (n === 1) return 116;
       if (n === 2) return 96;
@@ -388,7 +389,7 @@
     function rollDice() {
       if (isRolling) return;
       isRolling = true;
-      rollBtn.disabled = true;
+      diceGrid.classList.add('rolling');
 
       if (navigator.vibrate) navigator.vibrate(40);
 
@@ -399,7 +400,6 @@
         const value = Math.floor(Math.random() * 6) + 1;
         const target = faceRotations[value];
 
-        // Suma varias vueltas completas para que gire con naturalidad en 3D
         dieObj.turnsX += 2 + Math.floor(Math.random() * 2);
         dieObj.turnsY += 2 + Math.floor(Math.random() * 2);
 
@@ -421,14 +421,20 @@
         renderHistory();
 
         isRolling = false;
-        rollBtn.disabled = false;
+        diceGrid.classList.remove('rolling');
       }, 960);
     }
 
     document.getElementById('decBtn').addEventListener('click', () => updateCount(count - 1));
     document.getElementById('incBtn').addEventListener('click', () => updateCount(count + 1));
     diceSlider.addEventListener('input', e => updateCount(e.target.value));
-    rollBtn.addEventListener('click', rollDice);
+    diceGrid.addEventListener('click', rollDice);
+    diceGrid.addEventListener('keydown', e => {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        rollDice();
+      }
+    });
     document.getElementById('clearHistoryBtn').addEventListener('click', () => {
       history = [];
       localStorage.removeItem('dice_history');
@@ -436,7 +442,7 @@
     });
 
     window.addEventListener('keydown', e => {
-      if (e.code === 'Space' && e.target.tagName !== 'BUTTON') {
+      if (e.code === 'Space' && e.target.tagName !== 'BUTTON' && e.target !== diceGrid) {
         e.preventDefault();
         rollDice();
       }
