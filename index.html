@@ -16,9 +16,11 @@
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-hover: #0ea5e9;
-      --die-bg: #ffffff;
+      --die-bg: #f8fafc;
+      --die-edge: #cbd5e1;
       --pip: #0f172a;
       --pip-one: #ef4444;
+      --size: 96px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -41,10 +43,7 @@
       gap: 1.25rem;
     }
 
-    header {
-      text-align: center;
-    }
-
+    header { text-align: center; }
     header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; }
     header p { color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem; }
 
@@ -93,65 +92,75 @@
 
     .total-box {
       text-align: center;
-      padding: 0.75rem 0;
+      padding: 0.5rem 0 0.75rem;
     }
 
     .total-label { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     .total-value { font-size: 3.5rem; font-weight: 800; color: var(--accent); line-height: 1.1; }
     .breakdown { font-size: 0.9rem; color: var(--muted); margin-top: 0.35rem; min-height: 1.2rem; }
 
+    /* Escenario 3D */
     .dice-grid {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 0.75rem;
-      min-height: 76px;
-      padding: 0.5rem 0;
-      perspective: 600px;
+      align-items: center;
+      gap: calc(var(--size) * 0.32);
+      min-height: 148px;
+      padding: 1.25rem 0.5rem;
     }
 
-    .die {
-      width: 64px;
-      height: 64px;
-      background: var(--die-bg);
-      border-radius: 14px;
-      padding: 8px;
+    .scene {
+      width: var(--size);
+      height: var(--size);
+      perspective: calc(var(--size) * 4.5);
+    }
+
+    .cube {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.95s cubic-bezier(0.18, 0.89, 0.32, 1.12);
+    }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(145deg, #ffffff 0%, #e2e8f0 100%);
+      border: 1px solid var(--die-edge);
+      border-radius: calc(var(--size) * 0.16);
+      padding: calc(var(--size) * 0.13);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       grid-template-rows: repeat(3, 1fr);
-      box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.12), 0 6px 12px rgba(0, 0, 0, 0.3);
-      transform-style: preserve-3d;
+      box-shadow: inset 0 0 calc(var(--size) * 0.12) rgba(15, 23, 42, 0.12);
+      backface-visibility: hidden;
     }
 
-    .die.spinning {
-      animation: spin3d 0.65s cubic-bezier(0.22, 0.61, 0.36, 1);
-    }
-
-    @keyframes spin3d {
-      0% {
-        transform: rotate(0deg) rotateX(0deg) rotateY(0deg) scale(1);
-      }
-      40% {
-        transform: rotate(180deg) rotateX(180deg) rotateY(90deg) scale(1.12);
-      }
-      75% {
-        transform: rotate(320deg) rotateX(320deg) rotateY(200deg) scale(0.95);
-      }
-      100% {
-        transform: rotate(360deg) rotateX(360deg) rotateY(360deg) scale(1);
-      }
-    }
+    /* Posición de las 6 caras para formar el cubo real */
+    .face-1 { transform: rotateY(0deg) translateZ(calc(var(--size) / 2)); }
+    .face-6 { transform: rotateY(180deg) translateZ(calc(var(--size) / 2)); }
+    .face-2 { transform: rotateY(90deg) translateZ(calc(var(--size) / 2)); }
+    .face-5 { transform: rotateY(-90deg) translateZ(calc(var(--size) / 2)); }
+    .face-3 { transform: rotateX(90deg) translateZ(calc(var(--size) / 2)); }
+    .face-4 { transform: rotateX(-90deg) translateZ(calc(var(--size) / 2)); }
 
     .pip {
-      width: 11px;
-      height: 11px;
+      width: calc(var(--size) * 0.17);
+      height: calc(var(--size) * 0.17);
       border-radius: 50%;
-      background: var(--pip);
+      background: radial-gradient(circle at 35% 35%, #334155, #0f172a);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
       align-self: center;
       justify-self: center;
     }
 
-    .pip.one { width: 14px; height: 14px; background: var(--pip-one); }
+    .pip.one {
+      width: calc(var(--size) * 0.23);
+      height: calc(var(--size) * 0.23);
+      background: radial-gradient(circle at 35% 35%, #f87171, #dc2626);
+    }
 
     .btn-roll {
       width: 100%;
@@ -249,7 +258,7 @@
 
       <div class="dice-grid" id="diceGrid"></div>
 
-      <button class="btn-roll" id="rollBtn" style="margin-top: 1rem;">Lanzar dados</button>
+      <button class="btn-roll" id="rollBtn" style="margin-top: 0.75rem;">Lanzar dados</button>
     </section>
 
     <section class="card">
@@ -271,6 +280,16 @@
       6: [0, 2, 3, 5, 6, 8]
     };
 
+    // Rotación exacta para mostrar cada cara al frente
+    const faceRotations = {
+      1: { x: 0, y: 0 },
+      6: { x: 0, y: 180 },
+      2: { x: 0, y: -90 },
+      5: { x: 0, y: 90 },
+      3: { x: -90, y: 0 },
+      4: { x: 90, y: 0 }
+    };
+
     const diceSlider = document.getElementById('diceSlider');
     const diceCountLabel = document.getElementById('diceCountLabel');
     const diceGrid = document.getElementById('diceGrid');
@@ -282,31 +301,74 @@
 
     let count = 2;
     let isRolling = false;
+    let diceStates = []; // Guarda los cubos y sus giros acumulados
     let history = JSON.parse(localStorage.getItem('dice_history') || '[]');
 
-    function updateCount(val) {
-      count = Math.min(10, Math.max(1, Number(val)));
-      diceSlider.value = count;
-      diceCountLabel.textContent = count;
+    // Escala dinámica según cantidad de dados
+    function getDieSize(n) {
+      if (n === 1) return 116;
+      if (n === 2) return 96;
+      if (n <= 4) return 78;
+      if (n <= 6) return 66;
+      return 54;
     }
 
-    function fillDie(die, value) {
-      die.innerHTML = '';
+    function applySize() {
+      diceGrid.style.setProperty('--size', `${getDieSize(count)}px`);
+    }
+
+    function createFace(value) {
+      const face = document.createElement('div');
+      face.className = `face face-${value}`;
       const active = pipPositions[value];
       for (let i = 0; i < 9; i++) {
         const cell = document.createElement('div');
         if (active.includes(i)) {
           cell.className = 'pip' + (value === 1 ? ' one' : '');
         }
-        die.appendChild(cell);
+        face.appendChild(cell);
+      }
+      return face;
+    }
+
+    function createCube(initialValue = 1) {
+      const scene = document.createElement('div');
+      scene.className = 'scene';
+
+      const cube = document.createElement('div');
+      cube.className = 'cube';
+
+      for (let v = 1; v <= 6; v++) {
+        cube.appendChild(createFace(v));
+      }
+
+      const rot = faceRotations[initialValue];
+      cube.style.transform = `rotateX(${rot.x}deg) rotateY(${rot.y}deg)`;
+      scene.appendChild(cube);
+
+      return { scene, cube, turnsX: 0, turnsY: 0 };
+    }
+
+    function syncDiceCount() {
+      applySize();
+      while (diceStates.length < count) {
+        const initial = diceStates.length === 0 ? 1 : (diceStates.length % 6) + 1;
+        const dieObj = createCube(initial);
+        diceStates.push(dieObj);
+        diceGrid.appendChild(dieObj.scene);
+      }
+      while (diceStates.length > count) {
+        const removed = diceStates.pop();
+        removed.scene.remove();
       }
     }
 
-    function createDieElement(value, animate = false) {
-      const die = document.createElement('div');
-      die.className = 'die' + (animate ? ' spinning' : '');
-      fillDie(die, value);
-      return die;
+    function updateCount(val) {
+      if (isRolling) return;
+      count = Math.min(10, Math.max(1, Number(val)));
+      diceSlider.value = count;
+      diceCountLabel.textContent = count;
+      syncDiceCount();
     }
 
     function renderHistory() {
@@ -330,36 +392,26 @@
 
       if (navigator.vibrate) navigator.vibrate(40);
 
-      // Crea los dados con la animación giratoria
-      diceGrid.innerHTML = '';
-      const diceElements = Array.from({ length: count }, () => {
-        const die = createDieElement(Math.floor(Math.random() * 6) + 1, true);
-        diceGrid.appendChild(die);
-        return die;
-      });
-
       totalValue.textContent = '...';
       breakdown.textContent = 'Lanzando...';
 
-      // Cambia las caras rápidamente mientras giran
-      const shuffleInterval = setInterval(() => {
-        diceElements.forEach(die => {
-          fillDie(die, Math.floor(Math.random() * 6) + 1);
-        });
-      }, 90);
+      const values = diceStates.map(dieObj => {
+        const value = Math.floor(Math.random() * 6) + 1;
+        const target = faceRotations[value];
 
-      // Al terminar el giro, muestra el resultado definitivo
+        // Suma varias vueltas completas para que gire con naturalidad en 3D
+        dieObj.turnsX += 2 + Math.floor(Math.random() * 2);
+        dieObj.turnsY += 2 + Math.floor(Math.random() * 2);
+
+        const finalX = dieObj.turnsX * 360 + target.x;
+        const finalY = dieObj.turnsY * 360 + target.y;
+
+        dieObj.cube.style.transform = `rotateX(${finalX}deg) rotateY(${finalY}deg)`;
+        return value;
+      });
+
       setTimeout(() => {
-        clearInterval(shuffleInterval);
-
-        const values = Array.from({ length: count }, () => Math.floor(Math.random() * 6) + 1);
         const total = values.reduce((a, b) => a + b, 0);
-
-        diceElements.forEach((die, i) => {
-          fillDie(die, values[i]);
-          die.classList.remove('spinning');
-        });
-
         totalValue.textContent = total;
         breakdown.textContent = values.length > 1 ? values.join(' + ') : `1 dado: ${total}`;
 
@@ -370,7 +422,7 @@
 
         isRolling = false;
         rollBtn.disabled = false;
-      }, 650);
+      }, 960);
     }
 
     document.getElementById('decBtn').addEventListener('click', () => updateCount(count - 1));
@@ -412,9 +464,8 @@
     });
 
     // Estado inicial
+    syncDiceCount();
     renderHistory();
-    diceGrid.appendChild(createDieElement(3));
-    diceGrid.appendChild(createDieElement(5));
   </script>
 </body>
 </html>
