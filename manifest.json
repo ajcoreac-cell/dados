@@ -1,5 +1,5 @@
 {
-  "name": "Dados PWA",
+  "name": "Dados",
   "short_name": "Dados",
   "description": "Lanza de 1 a 10 dados y obtén el total al instante.",
   "start_url": "./index.html",
