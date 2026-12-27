@@ -7,7 +7,7 @@
   <meta name="description" content="Lanza de 1 a 10 dados y obtén el total al instante, incluso sin conexión." />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <title>Dados PWA</title>
+  <title>Dados</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -212,7 +212,7 @@
 <body>
   <main class="app">
     <header>
-      <h1>🎲 Dados PWA</h1>
+      <h1>🎲 Dados</h1>
       <p>Lanza de 1 a 10 dados al instante</p>
     </header>
 
@@ -346,7 +346,7 @@
       navigator.serviceWorker.register('./sw.js');
     }
 
-    // Botón de instalación PWA
+    // Botón de instalación
     let deferredPrompt;
     window.addEventListener('beforeinstallprompt', e => {
       e.preventDefault();
